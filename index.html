@@ -5,184 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Análise de Resultados · GPS</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<style>
-  :root{
-    --bg:#EDF0F3;
-    --panel:#FFFFFF;
-    --line:#E1E6EC;
-    --line-strong:#CDD5DE;
-    --ink:#151C25;
-    --ink-2:#586372;
-    --ink-3:#8A94A1;
-    --brand:#0E7C7B;        /* petróleo — cor da marca/ação */
-    --brand-ink:#0A5E5D;
-    --pos:#1F8A54;          /* variação positiva */
-    --neg:#C43D3D;          /* variação negativa */
-    --warn:#B8720C;         /* atenção */
-    --warn-bg:#FBF3E4;
-    --ok-bg:#E9F5EF;
-    --neg-bg:#FBECEC;
-    --radius:12px;
-    --mono:ui-monospace,"SF Mono","Cascadia Code",Consolas,"Liberation Mono",monospace;
-    --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-    --shadow:0 1px 2px rgba(21,28,37,.04), 0 6px 20px rgba(21,28,37,.06);
-  }
-  *{box-sizing:border-box}
-  html,body{margin:0;padding:0}
-  body{
-    font-family:var(--sans);
-    background:var(--bg);
-    color:var(--ink);
-    -webkit-font-smoothing:antialiased;
-    line-height:1.45;
-  }
-  .num{font-family:var(--mono);font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
-  .eyebrow{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
-
-  /* ---------- LOGIN ---------- */
-  #login{
-    position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
-    background:
-      radial-gradient(1200px 600px at 80% -10%, rgba(14,124,123,.10), transparent 60%),
-      radial-gradient(900px 500px at -10% 110%, rgba(14,124,123,.08), transparent 55%),
-      var(--bg);
-    z-index:100;padding:24px;
-  }
-  .login-card{
-    width:100%;max-width:380px;background:var(--panel);border:1px solid var(--line);
-    border-radius:16px;box-shadow:var(--shadow);padding:34px 32px 30px;position:relative;overflow:hidden;
-  }
-  .login-card::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,var(--brand),#3BA5A4)}
-  .brand-row{display:flex;align-items:center;gap:11px;margin-bottom:26px}
-  .brand-mark{width:34px;height:34px;border-radius:9px;background:var(--brand);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
-  .brand-mark svg{width:19px;height:19px}
-  .brand-name{font-weight:700;font-size:15px;letter-spacing:-.01em;line-height:1.15}
-  .brand-name small{display:block;font-weight:500;font-size:11.5px;color:var(--ink-3);letter-spacing:.02em}
-  .login-card h1{font-size:19px;margin:0 0 4px;letter-spacing:-.02em}
-  .login-card p.sub{margin:0 0 22px;color:var(--ink-2);font-size:13.5px}
-  label.field-label{display:block;font-size:12px;font-weight:600;color:var(--ink-2);margin-bottom:7px}
-  .pw-wrap{position:relative}
-  input[type=password],input[type=text].pw{
-    width:100%;padding:12px 13px;border:1px solid var(--line-strong);border-radius:10px;
-    font-size:14px;font-family:var(--sans);background:#FBFCFD;transition:border-color .15s, box-shadow .15s;
-  }
-  input:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(14,124,123,.15)}
-  .btn{
-    width:100%;margin-top:16px;padding:12px 16px;border:none;border-radius:10px;background:var(--brand);
-    color:#fff;font-size:14px;font-weight:600;cursor:pointer;font-family:var(--sans);transition:background .15s, transform .05s;
-  }
-  .btn:hover{background:var(--brand-ink)}
-  .btn:active{transform:translateY(1px)}
-  .btn.secondary{background:#fff;color:var(--brand-ink);border:1px solid var(--line-strong)}
-  .btn.secondary:hover{background:#F4F7F8}
-  .login-err{color:var(--neg);font-size:12.5px;margin-top:12px;min-height:16px;font-weight:500}
-
-  /* ---------- APP SHELL ---------- */
-  #app{display:none;min-height:100vh}
-  header.top{
-    position:sticky;top:0;z-index:40;background:rgba(255,255,255,.9);backdrop-filter:blur(8px);
-    border-bottom:1px solid var(--line);
-  }
-  .top-inner{max-width:1180px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:14px}
-  .top .brand-mark{width:30px;height:30px;border-radius:8px}
-  .top .brand-mark svg{width:17px;height:17px}
-  .top-title{font-weight:700;font-size:14.5px;letter-spacing:-.01em}
-  .top-title small{display:block;font-weight:500;color:var(--ink-3);font-size:11px}
-  .top-spacer{flex:1}
-  .step-badge{font-size:11.5px;color:var(--ink-2);background:#EEF3F3;border:1px solid #D6E6E5;color:var(--brand-ink);padding:5px 11px;border-radius:999px;font-weight:600}
-  .link-btn{background:none;border:none;color:var(--ink-2);font-size:13px;cursor:pointer;font-family:var(--sans);padding:6px 8px;border-radius:7px}
-  .link-btn:hover{background:#EFF2F5;color:var(--ink)}
-
-  main{max-width:1180px;margin:0 auto;padding:28px 24px 60px}
-  .page-head{margin-bottom:22px}
-  .page-head h2{font-size:22px;margin:6px 0 6px;letter-spacing:-.02em}
-  .page-head p{margin:0;color:var(--ink-2);font-size:14px;max-width:640px}
-
-  /* ---------- UPLOAD GRID ---------- */
-  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
-  @media(max-width:760px){.grid{grid-template-columns:1fr}}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
-  .card-head{display:flex;align-items:flex-start;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line)}
-  .file-ico{width:38px;height:38px;border-radius:9px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;background:#EEF3F3;color:var(--brand-ink)}
-  .file-ico svg{width:20px;height:20px}
-  .card-head h3{margin:0;font-size:14.5px;letter-spacing:-.01em}
-  .card-head .desc{margin:3px 0 0;font-size:12.5px;color:var(--ink-2);line-height:1.4}
-  .card-body{padding:16px 18px}
-  .drop{
-    border:1.5px dashed var(--line-strong);border-radius:10px;padding:20px 14px;text-align:center;
-    cursor:pointer;transition:border-color .15s, background .15s;background:#FBFCFD;
-  }
-  .drop:hover{border-color:var(--brand);background:#F6FAFA}
-  .drop.dragover{border-color:var(--brand);background:#EEF6F6}
-  .drop .di{width:26px;height:26px;color:var(--ink-3);margin-bottom:6px}
-  .drop p{margin:0;font-size:13px;color:var(--ink-2)}
-  .drop p b{color:var(--brand-ink)}
-  .drop small{display:block;margin-top:3px;color:var(--ink-3);font-size:11.5px}
-  input[type=file]{display:none}
-
-  .status-pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;padding:4px 10px;border-radius:999px;margin-left:auto}
-  .status-pill.empty{background:#F1F3F5;color:var(--ink-3)}
-  .status-pill.ok{background:var(--ok-bg);color:var(--pos)}
-  .status-pill.warn{background:var(--warn-bg);color:var(--warn)}
-  .status-pill.err{background:var(--neg-bg);color:var(--neg)}
-  .status-pill .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
-
-  /* résultado da leitura dentro do card */
-  .readout{margin-top:2px}
-  .readout .filename{font-size:12px;color:var(--ink-2);margin-bottom:12px;display:flex;align-items:center;gap:7px;word-break:break-all}
-  .readout .filename svg{width:14px;height:14px;color:var(--brand-ink);flex:0 0 auto}
-  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:9px;overflow:hidden}
-  .stat{background:#fff;padding:9px 11px}
-  .stat .k{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
-  .stat .v{font-size:16px;font-weight:600;margin-top:2px;letter-spacing:-.02em}
-  .stat .v small{font-size:11px;color:var(--ink-3);font-weight:500}
-
-  /* faixa de cobertura de meses (assinatura) */
-  .cover{margin-top:14px}
-  .cover-label{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
-  .cover-label .t{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
-  .cover-label .r{font-size:11.5px;color:var(--ink-2);font-family:var(--mono)}
-  .cover-strip{display:flex;gap:2px;height:22px;align-items:flex-end}
-  .cover-tick{flex:1;background:#E7EBEF;border-radius:2px;height:9px;position:relative;transition:height .2s}
-  .cover-tick.on{background:var(--brand);height:22px}
-  .cover-tick.on.dim{background:#7FBFBE}
-  .cover-legend{margin-top:6px;font-size:11px;color:var(--ink-3)}
-
-  .warns{margin-top:14px;display:flex;flex-direction:column;gap:7px}
-  .warn-item{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;line-height:1.4;padding:9px 11px;border-radius:8px}
-  .warn-item.w{background:var(--warn-bg);color:#7a4d08}
-  .warn-item.e{background:var(--neg-bg);color:#8f2b2b}
-  .warn-item.i{background:#EFF4F8;color:#3d566b}
-  .warn-item svg{width:15px;height:15px;flex:0 0 auto;margin-top:1px}
-
-  .replace-row{margin-top:13px;display:flex;gap:8px}
-  .mini-btn{font-size:12px;padding:7px 12px;border:1px solid var(--line-strong);background:#fff;border-radius:8px;cursor:pointer;color:var(--ink-2);font-family:var(--sans);font-weight:500}
-  .mini-btn:hover{background:#F4F7F8;color:var(--ink)}
-
-  /* ---------- RESUMO / CRUZAMENTO ---------- */
-  .summary{margin-top:26px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px 22px}
-  .summary h3{margin:0 0 3px;font-size:15px;letter-spacing:-.01em;display:flex;align-items:center;gap:9px}
-  .summary h3 svg{width:17px;height:17px;color:var(--brand-ink)}
-  .summary .sub{margin:0 0 16px;font-size:13px;color:var(--ink-2)}
-  .cross-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
-  .cross{border:1px solid var(--line);border-radius:9px;padding:13px 14px;background:#FBFCFD}
-  .cross .ct{font-size:11.5px;color:var(--ink-2);font-weight:600;margin-bottom:5px;display:flex;align-items:center;gap:7px}
-  .cross .cv{font-size:15px;font-weight:600;letter-spacing:-.01em}
-  .cross.good{border-color:#CFE9DC;background:var(--ok-bg)}
-  .cross.attn{border-color:#EAD9B5;background:var(--warn-bg)}
-  .cross .cv small{font-weight:500;color:var(--ink-2);font-size:12px}
-
-  .cta-row{margin-top:26px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-  .cta-primary{padding:13px 22px;border:none;border-radius:10px;background:var(--brand);color:#fff;font-size:14px;font-weight:600;cursor:pointer;font-family:var(--sans)}
-  .cta-primary:hover{background:var(--brand-ink)}
-  .cta-primary:disabled{background:#B7C2C2;cursor:not-allowed}
-  .cta-note{font-size:12.5px;color:var(--ink-2)}
-
-  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:11px 18px;border-radius:10px;font-size:13px;box-shadow:0 8px 30px rgba(0,0,0,.25);opacity:0;transition:opacity .2s, transform .2s;z-index:80;pointer-events:none}
-  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-  .spin{width:15px;height:15px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;display:inline-block;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:6px}
-  @keyframes sp{to{transform:rotate(360deg)}}
-</style>
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
@@ -198,9 +21,7 @@
     <h1>Acessar a plataforma</h1>
     <p class="sub">Área restrita. Informe a senha para continuar.</p>
     <label class="field-label" for="pw">Senha</label>
-    <div class="pw-wrap">
-      <input type="password" id="pw" placeholder="••••••••••" autocomplete="off" autofocus>
-    </div>
+    <input type="password" id="pw" placeholder="••••••••••" autocomplete="off" autofocus>
     <button class="btn" id="loginBtn">Entrar</button>
     <div class="login-err" id="loginErr"></div>
   </div>
@@ -215,527 +36,243 @@
       </div>
       <div class="top-title">Análise de Resultados<small>Grupo GPS</small></div>
       <div class="top-spacer"></div>
-      <span class="step-badge">Etapa 1 de 2 · Importação</span>
+      <span class="step-badge" id="stepBadge">Etapa 1 de 2 · Importação</span>
+      <button class="link-btn hidden" id="voltarImport">← Trocar planilhas</button>
       <button class="link-btn" id="logout">Sair</button>
     </div>
   </header>
 
-  <main>
-    <div class="page-head">
-      <span class="eyebrow">Importação de dados</span>
-      <h2>Suba as 4 planilhas para começar</h2>
-      <p>Cada arquivo vai no seu quadro. Assim que você subir, a ferramenta lê e mostra uma prévia com o que encontrou — período, PECs, CRs e avisos — para você conferir antes de calcular os resultados.</p>
+  <!-- ---------- TELA 1: IMPORTAÇÃO ---------- -->
+  <div id="viewImport">
+    <main>
+      <div class="page-head">
+        <span class="eyebrow">Importação de dados</span>
+        <h2>Suba as 4 planilhas para começar</h2>
+        <p>Cada arquivo vai no seu quadro. Assim que você subir, a ferramenta lê e mostra uma prévia com o que encontrou — período, PECs, CRs e avisos — para você conferir antes de calcular os resultados.</p>
+      </div>
+
+      <div class="grid" id="cards"></div>
+
+      <div class="summary" id="summary" style="display:none">
+        <h3>
+          <svg viewBox="0 0 24 24" fill="none"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2m-6 9 2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Cruzamento entre os arquivos
+        </h3>
+        <p class="sub">Confere se os centros de custo e os períodos conversam entre si. CR sempre pertence a um PEC.</p>
+        <div class="cross-grid" id="crossGrid"></div>
+      </div>
+
+      <div class="cta-row" id="ctaRow" style="display:none">
+        <button class="cta-primary" id="goCalc" disabled>Analisar resultados →</button>
+        <span class="cta-note" id="ctaNote"></span>
+      </div>
+    </main>
+  </div>
+
+  <!-- ---------- TELA 2: ANÁLISE ---------- -->
+  <div id="viewAnalise" class="hidden">
+
+    <!-- Filtro global -->
+    <div class="filterbar">
+      <div class="filter-inner">
+        <div class="frow">
+          <div class="fgroup" style="flex:1 1 420px;min-width:320px">
+            <div class="flabel">Competências
+              <span class="clear" id="compAll">selecionar tudo</span>
+              <span class="clear" id="comp6">últimas 6</span>
+            </div>
+            <div class="chips" id="compChips"></div>
+          </div>
+
+          <div class="fgroup">
+            <div class="flabel">Sensibilidade</div>
+            <div class="seg" id="segSens">
+              <button data-s="alta">Alta</button>
+              <button data-s="media" class="on">Média</button>
+              <button data-s="baixa">Baixa</button>
+            </div>
+          </div>
+
+          <div class="fgroup">
+            <div class="flabel">&nbsp;</div>
+            <button class="mini-btn" id="btnCfgMC">⚙ Configurar MC</button>
+          </div>
+        </div>
+
+        <div class="frow" style="margin-top:12px">
+          <div class="fgroup" style="flex:1 1 520px;min-width:300px">
+            <div class="flabel">PEC — clique para filtrar
+              <span class="clear" id="pecClear">limpar</span>
+              <span class="clear" id="pecMore">ver todos</span>
+            </div>
+            <div class="chips pec-chips" id="pecChips"></div>
+          </div>
+
+          <div class="fgroup fsearch" data-dim="cr">
+            <div class="flabel">CR (digite para buscar)</div>
+            <input type="text" id="buscaCR" placeholder="ex.: 33132 ou PEPSICO" autocomplete="off">
+            <div class="sel-tags" id="tagsCR"></div>
+          </div>
+
+          <div class="fgroup fsearch" data-dim="sup">
+            <div class="flabel">Conta Sup.</div>
+            <input type="text" id="buscaSup" placeholder="ex.: 41101 ou PESSOAL" autocomplete="off">
+            <div class="sel-tags" id="tagsSup"></div>
+          </div>
+
+          <div class="fgroup fsearch" data-dim="conta">
+            <div class="flabel">Conta</div>
+            <input type="text" id="buscaConta" placeholder="ex.: 31201006" autocomplete="off">
+            <div class="sel-tags" id="tagsConta"></div>
+          </div>
+        </div>
+
+        <div class="filter-foot">
+          <span class="filter-hint" id="filterHint"></span>
+          <button class="mini-btn" id="btnLimparTudo" style="margin-left:auto">Limpar filtros</button>
+        </div>
+      </div>
     </div>
 
-    <div class="grid" id="cards"></div>
+    <main>
+      <div class="tabs">
+        <button class="tab on" data-tab="destaques">Destaques</button>
+        <button class="tab" data-tab="consolidado">Consolidado</button>
+        <button class="tab" data-tab="pessoas">Pessoas &amp; Compras</button>
+        <button class="tab" data-tab="resumo">Resumo</button>
+      </div>
 
-    <div class="summary" id="summary" style="display:none">
-      <h3>
-        <svg viewBox="0 0 24 24" fill="none"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2m-6 9 2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        Cruzamento entre os arquivos
-      </h3>
-      <p class="sub">Confere se os centros de custo e os períodos conversam entre si. CR sempre pertence a um PEC.</p>
-      <div class="cross-grid" id="crossGrid"></div>
-    </div>
+      <!-- ① DESTAQUES -->
+      <section id="tab-destaques">
+        <div class="kpis" id="kpis"></div>
+        <div class="sec-title">
+          <h3>O que mais pesou</h3>
+          <span class="sub" id="insSub"></span>
+        </div>
+        <div class="insights" id="insights"></div>
+        <div class="sec-title">
+          <h3>Quem mais variou</h3>
+          <span class="sub" id="triSub"></span>
+        </div>
+        <div class="tri-grid" id="triTables"></div>
+      </section>
 
-    <div class="cta-row" id="ctaRow" style="display:none">
-      <button class="cta-primary" id="goCalc" disabled>Continuar para os resultados →</button>
-      <span class="cta-note" id="ctaNote"></span>
+      <!-- ② CONSOLIDADO -->
+      <section id="tab-consolidado" class="hidden">
+        <div class="chart-card">
+          <div class="chart-legend">
+            <span class="lg"><span class="sw" style="background:#0E7C7B"></span>ROB <small style="font-weight:500;color:var(--ink-3)">(eixo esq.)</small></span>
+            <span class="lg"><span class="sw" style="background:#C43D3D"></span>Imposto <small style="font-weight:500;color:var(--ink-3)">(eixo dir.)</small></span>
+            <span class="lg"><span class="sw line" style="background:#B8720C"></span>MC <small style="font-weight:500;color:var(--ink-3)">(eixo dir. · valor sob o mês)</small></span>
+            <span class="axis-note">Mais recente à esquerda</span>
+          </div>
+          <div class="chart-scroll"><div id="chart"></div></div>
+          <div class="chart-tip" id="chartTip"></div>
+        </div>
+
+        <div class="matrix-wrap">
+          <div class="matrix-head">
+            <h4>Matriz PEC → Conta Sup. → Conta <small style="font-weight:500;color:var(--ink-3)">· valores em R$</small></h4>
+            <select class="mini" id="mtxMetrica">
+              <option value="liquido">Resultado líquido</option>
+              <option value="mc">Margem de Contribuição</option>
+              <option value="rob">Receita bruta (ROB)</option>
+              <option value="imposto">Imposto</option>
+              <option value="rol">ROL</option>
+            </select>
+            <button class="mini-btn" id="mtxCollapse">Recolher tudo</button>
+            <div class="cf-legend">
+              <span class="box"><span class="bx" style="background:#F5C6C6"></span>queda forte</span>
+              <span class="box"><span class="bx" style="background:#F6D98C"></span>alta forte</span>
+              <span>vs. mês anterior · sensibilidade <b id="cfSens">Média</b></span>
+            </div>
+          </div>
+          <div class="matrix-scroll"><table class="mtx" id="mtx"></table></div>
+        </div>
+      </section>
+
+      <!-- ③ PESSOAS & COMPRAS -->
+      <section id="tab-pessoas" class="hidden">
+        <div class="two-col">
+          <div id="boxPessoas"></div>
+          <div id="boxCompras"></div>
+        </div>
+        <div id="boxFornVar" style="margin-top:16px"></div>
+      </section>
+
+      <!-- ④ RESUMO -->
+      <section id="tab-resumo" class="hidden">
+        <div class="cta-row no-print" style="margin:0 0 16px">
+          <button class="mini-btn" id="btnPrint">🖨 Imprimir / salvar em PDF</button>
+          <span class="cta-note">As anotações abaixo são editáveis e ficam salvas neste navegador.</span>
+        </div>
+        <div class="print-doc" id="printDoc"></div>
+      </section>
+    </main>
+
+    <button class="cmt-fab" id="cmtFab">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3 1.3-4A8 8 0 1 1 21 12Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Comentários <span class="badge" id="cmtBadge">0</span>
+    </button>
+  </div>
+</div>
+
+<!-- ============ PAINEL DE COMENTÁRIOS ============ -->
+<div class="drawer" id="drawer">
+  <div class="drawer-head">
+    <div style="flex:1;min-width:0">
+      <h3 id="drawerTitle">Comentários</h3>
+      <p id="drawerSub">Anotação da competência</p>
     </div>
-  </main>
+    <button class="xclose" id="drawerClose">×</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+  <div class="drawer-foot">
+    <button class="btn-sm primary" id="cmtSave">Salvar</button>
+    <button class="btn-sm" id="cmtDel">Apagar</button>
+    <span class="save-state" id="cmtState"></span>
+  </div>
+</div>
+
+<!-- ============ MODAL: CONFIGURAR MC ============ -->
+<div class="modal-bg" id="modalCfg">
+  <div class="modal">
+    <div class="modal-head">
+      <div style="flex:1">
+        <h3>Configurar a Margem de Contribuição</h3>
+        <p>Escolha como cada grupo de conta (CC. SUP) entra no cálculo. Ao aplicar, tudo recalcula na hora.</p>
+      </div>
+      <button class="xclose" id="cfgClose">×</button>
+    </div>
+    <div class="modal-body" id="cfgBody"></div>
+    <div class="modal-foot">
+      <button class="btn-sm" id="cfgReset">Voltar ao padrão</button>
+      <button class="btn-sm primary" id="cfgApply">Aplicar e recalcular</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL: DETALHE DO ESCOPO ============ -->
+<div class="modal-bg" id="modalEsc">
+  <div class="modal" style="max-width:820px">
+    <div class="modal-head">
+      <div style="flex:1;min-width:0">
+        <h3 id="escTitle">Detalhe</h3>
+        <p id="escSub"></p>
+      </div>
+      <button class="xclose" id="escClose">×</button>
+    </div>
+    <div class="modal-body" id="escBody"></div>
+    <div class="modal-foot">
+      <button class="btn-sm" id="escCancel">Fechar</button>
+      <button class="btn-sm primary" id="escSave">Salvar comentário</button>
+    </div>
+  </div>
 </div>
 
 <div class="toast" id="toast"></div>
 
-<script>
-"use strict";
-
-/* =========================================================
-   CONFIGURAÇÃO
-   ========================================================= */
-const SENHA = "Sordile.321";
-
-const MESES = {JAN:1,FEV:2,MAR:3,ABR:4,MAI:5,JUN:6,JUL:7,AGO:8,SET:9,OUT:10,NOV:11,DEZ:12};
-const MESES_NOME = ["","JAN","FEV","MAR","ABR","MAI","JUN","JUL","AGO","SET","OUT","NOV","DEZ"];
-
-/* Definição dos 4 arquivos: qual é, como se parece, o que esperamos ler */
-const ARQUIVOS = {
-  re: {
-    titulo: "07.5 · Receitas e Despesas",
-    desc: "Resultado por competência e centro de custo (PEC e CR). É a base para ROB, ROL, Imposto e MC.",
-    esperado: ["PEC","CR","CC. SUP","CONTA","VL_REALIZADO_"],
-    assinatura: ["PEC","CC. SUP","VL_REALIZADO_"],
-  },
-  compras: {
-    titulo: "Compras",
-    desc: "Despesas com fornecedores por competência. Ajuda a explicar variações por fornecedor, além do centro de custo.",
-    esperado: ["FORNECEDOR","PEC","CR","CONTA","Tot. VL. Contábil"],
-    assinatura: ["FORNECEDOR","Tot. VL. Contábil"],
-  },
-  ajustes: {
-    titulo: "Ajustes Gerenciais",
-    desc: "Realocações de competência entre receita e despesa. Usado para o Resultado Ajustado (só os ativos).",
-    esperado: ["DESCRICAO","CONTA_CONTABIL","VALOR_CALC","COMPETENCIA","PEC","STATUS"],
-    assinatura: ["VALOR_CALC","STATUS","COMPETENCIA"],
-  },
-  sra: {
-    titulo: "SRA · Quadro de pessoas",
-    desc: "Colaboradores por CR. Usamos salário, admissão e demissão para estimar custo de pessoal e variação de headcount.",
-    esperado: ["CR","Dt Admissao","RA ANTEAUM","Situacao"],
-    assinatura: ["Dt Admissao","Dt Demissao","CR"],
-  },
-};
-
-/* Onde os dados lidos ficam guardados (em memória) para os próximos blocos */
-const APP = { dados:{ re:null, compras:null, ajustes:null, sra:null } };
-
-/* =========================================================
-   HELPERS
-   ========================================================= */
-function norm(s){ return String(s==null?"":s).trim().toLowerCase()
-  .normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,""); }
-
-// pega o valor de uma coluna aceitando pequenas variações de nome
-function pick(obj, ...cands){
-  const keys = Object.keys(obj);
-  for(const c of cands){
-    const cn = norm(c);
-    const k = keys.find(k=>norm(k)===cn);
-    if(k!==undefined) return obj[k];
-  }
-  return undefined;
-}
-function hasCol(headers, name){
-  const nn = norm(name);
-  return headers.some(h=>norm(h)===nn);
-}
-
-// competência -> AAAAMM (número). Aceita "JUN 2026", 202506, "202506"
-function parseComp(v){
-  if(v==null||v==="") return null;
-  if(typeof v==="number"){
-    if(v>=190001 && v<=299912) return Math.trunc(v);
-    return null;
-  }
-  const s=String(v).trim().toUpperCase();
-  let m=s.match(/^([A-ZÇ]{3})[\s\/\-]+(\d{4})$/);
-  if(m){ const mm=MESES[m[1]]; if(mm) return (+m[2])*100+mm; }
-  m=s.match(/^(\d{4})[\/\-]?(\d{2})$/);
-  if(m){ const mm=+m[2]; if(mm>=1&&mm<=12) return (+m[1])*100+mm; }
-  return null;
-}
-function compLabel(aaaamm){
-  if(!aaaamm) return "—";
-  const y=Math.floor(aaaamm/100), m=aaaamm%100;
-  return MESES_NOME[m]+" "+y;
-}
-
-// data "dd/mm/aaaa" -> {ord: aaaammdd, ym: aaaamm} ou null
-function parseData(v){
-  if(!v) return null;
-  const s=String(v).trim();
-  const m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if(!m) return null;
-  const d=+m[1], mo=+m[2], y=+m[3];
-  return { d, mo, y, ym:y*100+mo, ord:y*10000+mo*100+d };
-}
-
-// código numérico no início do texto do PEC/CR (para cruzar entre arquivos)
-function codigo(v){
-  const m=String(v==null?"":v).match(/^\s*(\d+)/);
-  return m?m[1]:null;
-}
-
-// REGRA DE PESSOA ATIVA NO MÊS — tolerância de 5 dias
-// ativo se ficou presente >= minDias dentro do mês (conforme admissão e demissão)
-function ativoNoMes(adm, dem, aaaamm, minDias=5){
-  const y=Math.floor(aaaamm/100), mo=aaaamm%100;
-  const lastDay=new Date(y,mo,0).getDate();
-  const mStart=y*10000+mo*100+1, mEnd=y*10000+mo*100+lastDay;
-  const a=adm?adm.ord:-Infinity, d=dem?dem.ord:Infinity;
-  const effStart=Math.max(a,mStart), effEnd=Math.min(d,mEnd);
-  if(effStart>effEnd) return false;
-  const dias=(effEnd%100)-(effStart%100)+1;
-  return dias>=minDias;
-}
-
-const fmt = n => (n==null||isNaN(n)) ? "—" : n.toLocaleString("pt-BR");
-const fmtMoeda = n => (n==null||isNaN(n)) ? "—" :
-  n.toLocaleString("pt-BR",{style:"currency",currency:"BRL",maximumFractionDigits:0});
-
-function toast(msg,ms=2600){
-  const t=document.getElementById("toast");
-  t.textContent=msg; t.classList.add("show");
-  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("show"),ms);
-}
-
-/* =========================================================
-   LOGIN
-   ========================================================= */
-function tryLogin(){
-  const val=document.getElementById("pw").value;
-  const err=document.getElementById("loginErr");
-  if(val===SENHA){
-    document.getElementById("login").style.display="none";
-    document.getElementById("app").style.display="block";
-    err.textContent="";
-  }else{
-    err.textContent="Senha incorreta. Tente novamente.";
-    document.getElementById("pw").select();
-  }
-}
-document.getElementById("loginBtn").addEventListener("click",tryLogin);
-document.getElementById("pw").addEventListener("keydown",e=>{ if(e.key==="Enter") tryLogin(); });
-document.getElementById("logout").addEventListener("click",()=>{
-  document.getElementById("app").style.display="none";
-  document.getElementById("login").style.display="flex";
-  document.getElementById("pw").value=""; document.getElementById("pw").focus();
-});
-
-/* =========================================================
-   CONSTRÓI OS 4 QUADROS DE UPLOAD
-   ========================================================= */
-const ICON_FILE=`<svg viewBox="0 0 24 24" fill="none"><path d="M14 3v4a1 1 0 0 0 1 1h4M8 13h8M8 17h5M9 3h5l5 5v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const ICON_UP=`<svg class="di" viewBox="0 0 24 24" fill="none"><path d="M12 15V4m0 0 4 4m-4-4L8 8m-4 8v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const ICON_CHECK=`<svg viewBox="0 0 24 24" fill="none"><path d="m5 13 4 4L19 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-
-function buildCards(){
-  const wrap=document.getElementById("cards");
-  wrap.innerHTML="";
-  Object.entries(ARQUIVOS).forEach(([key,cfg])=>{
-    const card=document.createElement("div");
-    card.className="card"; card.id="card-"+key;
-    card.innerHTML=`
-      <div class="card-head">
-        <div class="file-ico">${ICON_FILE}</div>
-        <div style="flex:1;min-width:0">
-          <h3>${cfg.titulo}</h3>
-          <p class="desc">${cfg.desc}</p>
-        </div>
-        <span class="status-pill empty" id="pill-${key}"><span class="dot"></span>Aguardando</span>
-      </div>
-      <div class="card-body">
-        <div class="drop" id="drop-${key}">
-          ${ICON_UP}
-          <p><b>Clique para selecionar</b> ou arraste aqui</p>
-          <small>Arquivo Excel (.xlsx)</small>
-          <input type="file" id="input-${key}" accept=".xlsx,.xls">
-        </div>
-        <div class="readout" id="readout-${key}" style="display:none"></div>
-      </div>`;
-    wrap.appendChild(card);
-
-    const input=card.querySelector("#input-"+key);
-    const drop=card.querySelector("#drop-"+key);
-    drop.addEventListener("click",()=>input.click());
-    input.addEventListener("change",e=>{ if(e.target.files[0]) lerArquivo(key,e.target.files[0]); });
-    drop.addEventListener("dragover",e=>{e.preventDefault();drop.classList.add("dragover");});
-    drop.addEventListener("dragleave",()=>drop.classList.remove("dragover"));
-    drop.addEventListener("drop",e=>{
-      e.preventDefault();drop.classList.remove("dragover");
-      if(e.dataTransfer.files[0]) lerArquivo(key,e.dataTransfer.files[0]);
-    });
-  });
-}
-buildCards();
-
-/* =========================================================
-   LEITURA DE UM ARQUIVO
-   ========================================================= */
-function setPill(key,tipo,texto){
-  const p=document.getElementById("pill-"+key);
-  p.className="status-pill "+tipo;
-  p.innerHTML=`<span class="dot"></span>${texto}`;
-}
-
-function lerArquivo(key,file){
-  setPill(key,"empty",`<span class="spin"></span>Lendo…`);
-  const reader=new FileReader();
-  reader.onload=ev=>{
-    try{
-      const wb=XLSX.read(new Uint8Array(ev.target.result),{type:"array"});
-      const ws=wb.Sheets[wb.SheetNames[0]];
-      const linhas=XLSX.utils.sheet_to_json(ws,{defval:null,raw:true});
-      const headers=linhas.length?Object.keys(linhas[0]):[];
-      processar(key,file.name,headers,linhas);
-    }catch(err){
-      console.error(err);
-      setPill(key,"err","Erro ao ler");
-      toast("Não consegui ler "+file.name+". Confira se é um Excel válido.");
-    }
-  };
-  reader.readAsArrayBuffer(file);
-}
-
-/* =========================================================
-   PROCESSA E MONTA A PRÉVIA DE CADA ARQUIVO
-   ========================================================= */
-function processar(key,fileName,headers,linhas){
-  const cfg=ARQUIVOS[key];
-
-  // este arquivo parece ser o esperado?
-  const assinBate=cfg.assinatura.filter(c=>hasCol(headers,c)).length;
-  const pareceCerto = assinBate >= Math.ceil(cfg.assinatura.length*0.6);
-
-  // colunas esperadas que faltaram
-  const faltando = cfg.esperado.filter(c=>!hasCol(headers,c));
-
-  const res = {
-    fileName, headers, linhas,
-    total: linhas.length,
-    comps: new Set(),
-    pecs: new Set(),
-    crs: new Set(),
-    warns: [],
-    pareceCerto, faltando,
-  };
-
-  // --- extrações específicas por tipo ---
-  if(key==="re"){
-    let soma=0;
-    linhas.forEach(r=>{
-      const c=parseComp(pick(r,"DS_MES_ANO","DATA","COMPETENCIA")); if(c) res.comps.add(c);
-      const p=codigo(pick(r,"PEC")); if(p) res.pecs.add(p);
-      const cr=codigo(pick(r,"CR")); if(cr) res.crs.add(cr);
-      const v=Number(pick(r,"VL_REALIZADO_","VL_REALIZADO"))||0; soma+=v;
-    });
-    res.soma=soma;
-    res.temCR = hasCol(headers,"CR");
-    if(!res.temCR) res.warns.push(["w","Este 07.5 não tem a coluna CR — o resultado ficará só no nível PEC. Reexporte com CR para o detalhe por centro de custo."]);
-  }
-  else if(key==="compras"){
-    let soma=0; const forn=new Set();
-    linhas.forEach(r=>{
-      const c=parseComp(pick(r,"DS_MES_ANO_CR","DS_MES_ANO","DATA")); if(c) res.comps.add(c);
-      const p=codigo(pick(r,"PEC")); if(p) res.pecs.add(p);
-      const cr=codigo(pick(r,"CR")); if(cr) res.crs.add(cr);
-      const f=pick(r,"FORNECEDOR"); if(f) forn.add(String(f).trim());
-      soma+=Number(pick(r,"Tot. VL. Contábil","Tot VL Contabil"))||0;
-    });
-    res.soma=soma; res.fornecedores=forn.size;
-  }
-  else if(key==="ajustes"){
-    let somaAtivo=0, ativos=0, inativos=0;
-    linhas.forEach(r=>{
-      const c=parseComp(pick(r,"COMPETENCIA")); if(c) res.comps.add(c);
-      const p=codigo(pick(r,"PEC")); if(p) res.pecs.add(p);
-      const cr=codigo(pick(r,"CR")); if(cr) res.crs.add(cr);
-      const st=String(pick(r,"STATUS")||"").trim().toUpperCase();
-      if(st==="ATIVO"){ ativos++; somaAtivo+=Number(pick(r,"VALOR_CALC"))||0; }
-      else inativos++;
-    });
-    res.ativos=ativos; res.inativos=inativos; res.somaAtivo=somaAtivo;
-  }
-  else if(key==="sra"){
-    let comSal=0, comAdm=0, comDem=0, somaSal=0;
-    linhas.forEach(r=>{
-      const cr=codigo(pick(r,"CR")); if(cr) res.crs.add(cr);
-      const sal=Number(pick(r,"RA ANTEAUM","RA ANTEUM","SALARIO"))||0;
-      if(sal>0){ comSal++; somaSal+=sal; }
-      if(parseData(pick(r,"Dt Admissao","Dt Admissão"))) comAdm++;
-      if(parseData(pick(r,"Dt Demissao","Dt Demissão"))) comDem++;
-    });
-    res.comSalario=comSal; res.comAdm=comAdm; res.comDem=comDem; res.somaSal=somaSal;
-    res.warns.push(["i","O salário é lido da coluna <b>RA ANTEAUM</b> (a coluna “SALARIO” vem zerada nesta exportação)."]);
-  }
-
-  // avisos gerais
-  if(!pareceCerto){
-    res.warns.unshift(["e","Este arquivo não parece ser o <b>"+cfg.titulo+"</b>. Confira se subiu no quadro certo."]);
-  }
-  if(faltando.length && pareceCerto){
-    res.warns.push(["w","Colunas esperadas que não encontrei: "+faltando.join(", ")+"."]);
-  }
-
-  APP.dados[key]=res;
-  renderReadout(key,res);
-  renderResumo();
-}
-
-/* =========================================================
-   DESENHA A PRÉVIA DENTRO DO CARD
-   ========================================================= */
-function faixaCobertura(comps, ref){
-  // comps: Set de AAAAMM do arquivo. ref: {min,max} da linha do tempo total (do RE)
-  if(!ref || ref.min==null){ 
-    // sem referência: usa o próprio range
-    const arr=[...comps].sort((a,b)=>a-b);
-    if(!arr.length) return {html:"",range:"—"};
-    ref={min:arr[0],max:arr[arr.length-1]};
-  }
-  const meses=[];
-  let y=Math.floor(ref.min/100), m=ref.min%100;
-  const endY=Math.floor(ref.max/100), endM=ref.max%100;
-  while(y<endY || (y===endY && m<=endM)){
-    meses.push(y*100+m);
-    m++; if(m>12){m=1;y++;}
-  }
-  const ticks=meses.map(mm=>{
-    const on=comps.has(mm);
-    return `<div class="cover-tick ${on?'on':''}" title="${compLabel(mm)}"></div>`;
-  }).join("");
-  return { html:ticks, meses };
-}
-
-function renderReadout(key,res){
-  const cfg=ARQUIVOS[key];
-  const box=document.getElementById("readout-"+key);
-  const drop=document.getElementById("drop-"+key);
-  drop.style.display="none";
-  box.style.display="block";
-
-  // pill de status
-  const temErro=res.warns.some(w=>w[0]==="e");
-  const temWarn=res.warns.some(w=>w[0]==="w");
-  if(temErro) setPill(key,"err","Confira o arquivo");
-  else if(temWarn) setPill(key,"warn","Lido com avisos");
-  else setPill(key,"ok","Lido com sucesso");
-
-  // range de competência
-  const compArr=[...res.comps].sort((a,b)=>a-b);
-  const compRange = compArr.length ? compLabel(compArr[0])+" → "+compLabel(compArr[compArr.length-1]) : "—";
-
-  // estatísticas por tipo
-  let statsHtml="";
-  if(key==="re"){
-    statsHtml=`
-      <div class="stat"><div class="k">Linhas</div><div class="v num">${fmt(res.total)}</div></div>
-      <div class="stat"><div class="k">PECs</div><div class="v num">${fmt(res.pecs.size)}</div></div>
-      <div class="stat"><div class="k">CRs</div><div class="v num">${res.temCR?fmt(res.crs.size):'—'}</div></div>`;
-  } else if(key==="compras"){
-    statsHtml=`
-      <div class="stat"><div class="k">Linhas</div><div class="v num">${fmt(res.total)}</div></div>
-      <div class="stat"><div class="k">Fornecedores</div><div class="v num">${fmt(res.fornecedores)}</div></div>
-      <div class="stat"><div class="k">CRs</div><div class="v num">${fmt(res.crs.size)}</div></div>`;
-  } else if(key==="ajustes"){
-    statsHtml=`
-      <div class="stat"><div class="k">Ajustes</div><div class="v num">${fmt(res.total)}</div></div>
-      <div class="stat"><div class="k">Ativos</div><div class="v num">${fmt(res.ativos)}</div></div>
-      <div class="stat"><div class="k">Inativos</div><div class="v num">${fmt(res.inativos)}</div></div>`;
-  } else if(key==="sra"){
-    statsHtml=`
-      <div class="stat"><div class="k">Pessoas</div><div class="v num">${fmt(res.total)}</div></div>
-      <div class="stat"><div class="k">Com salário</div><div class="v num">${fmt(res.comSalario)}</div></div>
-      <div class="stat"><div class="k">CRs</div><div class="v num">${fmt(res.crs.size)}</div></div>`;
-  }
-
-  // faixa de cobertura (só para arquivos com competência)
-  let coverHtml="";
-  if(key!=="sra" && res.comps.size){
-    const ref = APP.dados.re ? {min:Math.min(...APP.dados.re.comps),max:Math.max(...APP.dados.re.comps)} : null;
-    const fx=faixaCobertura(res.comps, ref);
-    const totalMeses = fx.meses ? fx.meses.length : res.comps.size;
-    coverHtml=`
-      <div class="cover">
-        <div class="cover-label"><span class="t">Cobertura de competências</span><span class="r">${res.comps.size} ${res.comps.size===1?'mês':'meses'}</span></div>
-        <div class="cover-strip">${fx.html}</div>
-        <div class="cover-legend">${compRange}</div>
-      </div>`;
-  }
-
-  // avisos
-  const warnHtml = res.warns.length ? `<div class="warns">`+res.warns.map(([t,txt])=>{
-    const ico = t==="e" ? `<svg viewBox="0 0 24 24" fill="none"><path d="M12 8v5m0 3h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`
-             : t==="w" ? `<svg viewBox="0 0 24 24" fill="none"><path d="M12 9v4m0 3h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`
-             : `<svg viewBox="0 0 24 24" fill="none"><path d="M12 16v-4m0-4h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-    const cls = t==="e"?"e":t==="w"?"w":"i";
-    return `<div class="warn-item ${cls}">${ico}<div>${txt}</div></div>`;
-  }).join("")+`</div>` : "";
-
-  box.innerHTML=`
-    <div class="filename">${ICON_CHECK}<span>${res.fileName}</span></div>
-    <div class="stats">${statsHtml}</div>
-    ${coverHtml}
-    ${warnHtml}
-    <div class="replace-row">
-      <button class="mini-btn" onclick="trocar('${key}')">Trocar arquivo</button>
-    </div>`;
-}
-
-function trocar(key){
-  APP.dados[key]=null;
-  document.getElementById("readout-"+key).style.display="none";
-  document.getElementById("readout-"+key).innerHTML="";
-  document.getElementById("drop-"+key).style.display="block";
-  document.getElementById("input-"+key).value="";
-  setPill(key,"empty","Aguardando");
-  renderResumo();
-}
-
-/* =========================================================
-   RESUMO / CRUZAMENTO ENTRE ARQUIVOS
-   ========================================================= */
-function renderResumo(){
-  const d=APP.dados;
-  const algum = Object.values(d).some(Boolean);
-  document.getElementById("summary").style.display = algum ? "block" : "none";
-  document.getElementById("ctaRow").style.display = algum ? "flex" : "none";
-  if(!algum) return;
-
-  const grid=document.getElementById("crossGrid");
-  const items=[];
-
-  // linha do tempo do RE
-  if(d.re && d.re.comps.size){
-    const arr=[...d.re.comps].sort((a,b)=>a-b);
-    items.push({cls:"", ct:"Período do resultado (07.5)",
-      cv:`${compLabel(arr[0])} → ${compLabel(arr[arr.length-1])} <small>· ${arr.length} meses</small>`});
-  }
-
-  // CRs órfãos: Compras que não existem no RE
-  if(d.re && d.compras && d.re.temCR){
-    const orf=[...d.compras.crs].filter(c=>!d.re.crs.has(c));
-    items.push({cls: orf.length?"attn":"good",
-      ct:"CRs do Compras vs. 07.5",
-      cv: orf.length ? `${orf.length} CR fora do 07.5 <small>de ${d.compras.crs.size}</small>` : `Todos batem <small>· ${d.compras.crs.size} CRs</small>`});
-  }
-
-  // CRs órfãos: SRA que não existem no RE
-  if(d.re && d.sra && d.re.temCR){
-    const orf=[...d.sra.crs].filter(c=>!d.re.crs.has(c));
-    items.push({cls: orf.length?"attn":"good",
-      ct:"CRs do SRA vs. 07.5",
-      cv: orf.length ? `${orf.length} CR fora do 07.5 <small>de ${d.sra.crs.size}</small>` : `Todos batem <small>· ${d.sra.crs.size} CRs</small>`});
-  }
-
-  // período comum RE ∩ Compras
-  if(d.re && d.compras && d.re.comps.size && d.compras.comps.size){
-    const comum=[...d.compras.comps].filter(c=>d.re.comps.has(c)).sort((a,b)=>a-b);
-    if(comum.length){
-      items.push({cls:"", ct:"Período com Compras e Resultado",
-        cv:`${compLabel(comum[0])} → ${compLabel(comum[comum.length-1])} <small>· ${comum.length} meses</small>`});
-    }
-  }
-
-  // ajustes ativos
-  if(d.ajustes){
-    items.push({cls:"", ct:"Ajustes ativos",
-      cv:`${fmt(d.ajustes.ativos)} <small>de ${fmt(d.ajustes.total)} lançamentos</small>`});
-  }
-
-  grid.innerHTML = items.map(it=>`
-    <div class="cross ${it.cls}">
-      <div class="ct">${it.ct}</div>
-      <div class="cv num">${it.cv}</div>
-    </div>`).join("");
-
-  // botão continuar: habilita quando os 4 estão lidos (07.5 é obrigatório)
-  const btn=document.getElementById("goCalc");
-  const note=document.getElementById("ctaNote");
-  const faltam=Object.entries(ARQUIVOS).filter(([k])=>!d[k]).map(([,c])=>c.titulo);
-  const reOk = d.re && !d.re.warns.some(w=>w[0]==="e");
-  if(faltam.length===0 && reOk){
-    btn.disabled=false;
-    note.textContent="Tudo lido. A etapa de cálculo (ROB, ROL, Imposto e MC) entra no próximo bloco.";
-  }else{
-    btn.disabled=true;
-    note.textContent = faltam.length ? "Faltam: "+faltam.join(", ")+"." : "Confira o arquivo 07.5 antes de continuar.";
-  }
-}
-
-document.getElementById("goCalc").addEventListener("click",()=>{
-  toast("Etapa de cálculo será o próximo bloco. Dados carregados e prontos ✓",3200);
-});
-</script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

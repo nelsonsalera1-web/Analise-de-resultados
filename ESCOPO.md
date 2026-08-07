@@ -22,7 +22,13 @@ gerar narrativa em linguagem natural e focar nos poucos itens materiais.
 
 ## 2. Stack e convenções
 
-- **Arquivo único HTML** (`analise-resultados-gps.html`), vanilla JS, sem build.
+- **Sem build, sem framework.** Quatro arquivos servidos direto pelo Netlify:
+  - `index.html` — estrutura das telas
+  - `styles.css` — aparência
+  - `engine.js` — **só faz conta**, não conhece a tela (roda também no Node)
+  - `app.js` — desenha as telas e trata os cliques
+  - `smoke.js` — testes do motor (`node smoke.js`)
+  - A separação existe para que cada regra de negócio possa ser testada fora do navegador.
 - Leitura de Excel via **SheetJS (xlsx 0.18.5)** por CDN (cdnjs).
 - **Sem backend.** Comentários persistem em **localStorage** (MVP). Evolução futura:
   Supabase para multi-dispositivo/compartilhado (requer URL + anon key do projeto de homolog).
@@ -32,7 +38,7 @@ gerar narrativa em linguagem natural e focar nos poucos itens materiais.
 - **Nunca misturar ambientes de homolog e produção.**
 
 ### Ritual de desenvolvimento (ClusterOps)
-Claude Code propõe → diff mostrado → `node smoke.js` (deve passar 125 ✔ / 0 ❌) →
+Claude Code propõe → diff mostrado → `node smoke.js` (deve passar **158 ✔ / 0 ✖**) →
 Nelson aprova com "pode commitar" → commit → PR merge → Netlify publica → Nelson valida no homolog.
 Repositório privado; guia do projeto em `CLAUDE.md` na raiz.
 
@@ -126,10 +132,15 @@ Calculados via script Node contra os dados reais — devem bater sempre:
 | SRA — total de pessoas / CRs distintos | 1.883 / 142 |
 
 **Observações conhecidas:**
-1. O total geral fica ~**R$ 660 acima** do Power BI porque duas linhas especiais
-   ("APRENDIZ – INDIRETO" e "CONQUISTAS – FIELD MARKETING") não têm código de PEC numérico
-   e são descartadas. Decidir se devem entrar como bucket próprio.
+1. A diferença de ~**R$ 660** vs Power BI vem de duas linhas especiais ("APRENDIZ – INDIRETO" e
+   "CONQUISTAS – FIELD MARKETING") que não têm código de PEC numérico.
+   **Nesta versão elas não somem mais**: entram no total e aparecem agrupadas como
+   "Sem código de PEC" na matriz, e a tela de importação avisa quantas linhas estão nessa situação.
+   Falta decidir se devem virar um PEC próprio com código.
 2. 07.5 de teste vai só até MAI/2026.
+3. **Os valores desta tabela ainda não foram conferidos contra a versão atual do código** — as
+   planilhas reais não estavam disponíveis no ambiente onde ela foi construída. É a primeira coisa
+   a fazer na validação (seção 10).
 
 ---
 
@@ -160,54 +171,62 @@ e caixa de comentário salva. Persistência em localStorage (chave `arGPS.coment
 
 ---
 
-## 7. Estado atual (já construído e validado)
+## 7. Estado atual (construído e verificado)
 
-- Importação das 4 planilhas com prévia de validação (cobertura de meses, avisos, cruzamento CR/PEC).
-- Motor de cálculo ROB/ROL/Imposto/MC/MC% por PEC→CR (validado: bate 100% com os números da seção 5).
-- Filtro global com checkbox de competências + selects em cascata + Configurar MC.
-- Destaques com cartões de insight (decomposição fecha 100% do ΔMC), anomalia MAD, cruzamentos e 3 tabelas top.
-- Consolidado com gráfico SVG próprio + matriz pivot PEC→ContaSup→Conta.
-- Pessoas & Compras e Resumo/impressão.
-- Comentários + ajustes no popup (localStorage).
-- **Correção aplicada:** materialidade passou de E para **OU** (PECs grandes não somem mais).
+**Importação**
+- Os 4 arquivos com prévia de validação: cobertura de meses, contagens, avisos e cruzamento CR/PEC.
+- Aviso explícito das linhas sem código numérico de PEC (o caso dos R$ 660).
+
+**Motor de cálculo (`engine.js`, coberto por `node smoke.js`)**
+- ROB / Imposto / ROL / MC / MC% / Resultado líquido, com MC% só quando ROL > 0.
+- Classificação por CC.SUP com reclassificação manual pela tela "Configurar MC" (salva no navegador).
+- Anomalia por Z-score modificado (MAD, escala 0,6745, corte 3,5, mínimo 4 pontos).
+- Materialidade pela regra **OU** — com teste de regressão travando essa regra.
+- Decomposição do ΔMC por conta/CR/PEC que **fecha 100%**, mais separação entre efeito volume e efeito margem.
+- Regra dos 5 dias para pessoas ativas, com o salário lido de `RA ANTEAUM`.
+
+**Filtro global (vale para as 4 telas)**
+- Competências em chips (padrão: últimas 6) + "selecionar tudo".
+- **PEC em blocos clicáveis.**
+- **CR, Conta Sup. e Conta digitáveis**, com busca por código ou nome, navegação por teclado e cascata.
+- **Sensibilidade global e dinâmica** — muda cartões, tabelas e matriz na hora.
+
+**① Destaques** — KPIs com Δ vs mês anterior; cartões de insight ordenados por impacto, nomeando sempre
+o PEC responsável, com narrativa automática, valores realçados, barras dos 3 maiores drivers e chips de
+cruzamento (anomalia, headcount, fornecedor, ajustes, comentado). Três tabelas "quem mais variou"
+(CRs, Contas, Fornecedores) com **duas comparações** (mês anterior e média de até 12 meses),
+cores e setas por sensibilidade, e **ordenação por clique no cabeçalho**.
+
+**② Consolidado** — gráfico com **eixo secundário** (o imposto não fica mais esmagado), colunas largas,
+**rótulos de dados**, **ordem invertida** (mês mais recente à esquerda) e balão que mostra o
+**PEC de maior variação** e as contas que mais mexeram. Matriz PEC → Conta Sup. → Conta com
+métrica selecionável, **formatação condicional por sensibilidade** e **competências invertidas**.
+
+**③ Pessoas & Compras** — resultado × headcount por CR (regra dos 5 dias), folha estimada do SRA
+contra o custo de pessoal do 07.5, custo por pessoa, fornecedores da competência e ajustes ativos do recorte.
+
+**④ Resumo** — ROB/Imposto/ROL/MC/MC% por competência, **anotação geral editável por competência**,
+**comentários de escopo consolidados** e impressão/PDF.
+
+**Comentários** — painel lateral fixo, sempre acessível, ligado à competência em análise; popup por
+escopo (PEC/CR) com decomposição, pessoas e ajustes. Tudo em `localStorage` (`arGPS.coment.v1`).
+
+**Verificação** — `node smoke.js` (158 asserções sobre as regras de negócio) e um roteiro de ponta a ponta
+num navegador headless que carrega dados sintéticos e percorre as 4 telas sem erro de execução.
 
 ---
 
-## 8. Backlog de melhorias pendentes (prioridade do usuário)
+## 8. Backlog
 
-### Filtros
-1. **Filtro de PEC em blocos/chips clicáveis** (não dropdown) — clicar no bloco filtra o relatório inteiro.
-2. **Filtros de CR, Conta Sup e Conta digitáveis** (busca por nome digitando; datalist/autocomplete).
-3. **Sensibilidade no filtro global** e **dinâmica**: ao mudar, recalcular cartões, tabelas e matriz na hora.
-   (Hoje o seletor de sensibilidade não estava atualizando os cartões.)
+### Entregue nesta versão
+Filtros 1–3 · Destaques 4–6 · Tabelas 7–9 · Gráfico 10–14 · Matriz 15–16 · Comentários 17–18.
 
-### Destaques — cartões
-4. Insights sempre referentes ao **último mês da competência filtrada** (compA = última selecionada; compB = penúltima).
-5. Cartões um pouco **maiores**; **realçar valores** (negrito/vermelho/sublinhado) para valores acima/abaixo — chamar atenção. Manter o formato geral, que foi aprovado.
-6. **Sempre nomear o PEC responsável** pela variação quando não há PEC filtrado (não basta dizer "variou X").
-
-### Destaques — tabelas "que mais variaram" (CRs, Contas, Fornecedores)
-7. Três comparações por linha: **último mês vs mês anterior** e **último mês vs média dos últimos 12 meses** (quando houver histórico).
-8. **Formatação condicional** com **cores e setas** para os desvios — destacar visualmente onde aumentou/caiu mais.
-9. **Tabelas classificáveis** (ordenar clicando no cabeçalho).
-
-### Consolidado — gráfico de colunas
-10. **Colunas proporcionais com dois eixos** (o Imposto ficava esmagado sob o ROB) — usar eixo secundário para o Imposto não ficar minúsculo.
-11. **Rótulos de dados** nas colunas.
-12. **Colunas mais largas.**
-13. **Eixo invertido**: a primeira coluna à esquerda deve ser a **última competência filtrada**, indo até a mais antiga à direita.
-14. **Balão (hover)**: além das contas/despesas, mostrar o **PEC que teve maior variação**.
-
-### Consolidado — matriz dinâmica
-15. **Formatação condicional** nas células: quedas fortes em **vermelho**, altas fortes em **âmbar/amarelo**, usando o **conceito de sensibilidade**; **dinâmica** ao mudar filtro/sensibilidade.
-16. **Ordem das competências invertida**: primeira coluna (à esquerda) = **última competência vigente**.
-
-### Comentários (o que mais incomoda)
-17. **Campo de comentário fixo** (cabeçalho ou painel lateral) sempre acessível, para ir digitando durante a análise, **por competência**.
-18. Na guia **Resumo**, **consolidar todos os comentários por competência** (anotação geral da competência + comentários de escopo daquela competência).
-
-### Ajustes
-19. Tornar a **inclusão de ajustes mais dinâmica/fácil** (o usuário está em dúvida se é necessário agora — **baixa prioridade / a definir**).
+### Em aberto
+19. Tornar a **inclusão de ajustes** mais dinâmica (baixa prioridade / a definir).
+20. **Validar contra as planilhas reais** — os números da seção 5 ainda não foram conferidos
+    nesta versão porque os arquivos não estavam disponíveis no ambiente de desenvolvimento.
+21. Decidir o tratamento dos **PECs sem código numérico** (hoje aparecem agrupados como
+    "Sem código de PEC" na matriz, e não são mais descartados silenciosamente).
 
 ---
 
